@@ -1,0 +1,17 @@
+# Local toolchains and generated artifacts
+.gradle/
+.kotlin/
+.tooling/
+build/
+app/build/
+local.properties
+*.log
+
+# Release signing secrets and local backups
+keystore.properties
+keystore/
+backup/
+ref/
+
+# GitHub release artifacts are uploaded separately
+dist/

@@ -1,0 +1,32 @@
+{
+  "name": "示例：暖色暗夜",
+  "description": "创意工坊示例配置：只覆盖少量 token，其余全部回退 Android 17 默认。",
+  "dark": {
+    "primary": "#FFFFB4AB",
+    "onPrimary": "#FF690005",
+    "primaryContainer": "#FF93000A",
+    "onPrimaryContainer": "#FFFFDAD6",
+    "surface": "#FF1A1111",
+    "surfaceContainer": "#FF221A1A",
+    "surfaceContainerHighest": "#FF3A2F2F",
+    "surfaceEffect0": "#80FFB4AB"
+  },
+  "light": {
+    "primary": "#FF904A43",
+    "onPrimary": "#FFFFFFFF",
+    "surface": "#FFFFF8F7",
+    "surfaceContainerHighest": "#FFE9E0DF",
+    "surfaceEffect0": "#80FFB4AB"
+  },
+  "shape": {
+    "capsuleWidthDp": 64,
+    "capsuleCornerRadiusDp": 30,
+    "sliderWidthDp": 40,
+    "sliderHeightDp": 254,
+    "panelCornerRadiusDp": 28
+  },
+  "blur": {
+    "enabled": true,
+    "radiusDp": 23
+  }
+}
