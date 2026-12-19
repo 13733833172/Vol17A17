@@ -7,5 +7,5 @@
     android:canRetrieveWindowContent="false"
     android:canTakeScreenshot="true"
     android:notificationTimeout="100"
-    android:settingsActivity="com.dsh.vol17.a17.SettingsActivity"
+    android:settingsActivity="io.github.vol17a17.SettingsActivity"
     android:description="@string/accessibility_service_description" />

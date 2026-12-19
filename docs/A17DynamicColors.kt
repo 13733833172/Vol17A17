@@ -17,7 +17,7 @@
  * 2026.12.00. No new dependency is required.
  */
 
-package com.dsh.vol17.a17.ui
+package io.github.vol17a17.ui
 
 import android.content.Context
 import android.os.Build
@@ -37,7 +37,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import com.dsh.vol17.a17.Prefs
+import io.github.vol17a17.Prefs
 
 /**
  * Extended A17 roles that AndroidX [ColorScheme] does not contain.

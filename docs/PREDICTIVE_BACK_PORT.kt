@@ -43,7 +43,7 @@
  *    stuck half-scaled. Keep that restoration.
  */
 
-package com.dsh.vol17.a17.ui.back
+package io.github.vol17a17.ui.back
 
 import android.os.SystemClock
 import android.util.DisplayMetrics

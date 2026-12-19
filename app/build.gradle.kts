@@ -7,17 +7,17 @@ plugins {
 }
 
 android {
-    namespace = "com.dsh.vol17.a17"
+    namespace = "io.github.vol17a17"
     compileSdk = 37
     compileSdkMinor = 2
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.dsh.vol17.a17"
+        applicationId = "io.github.vol17a17"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

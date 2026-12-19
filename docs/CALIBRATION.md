@@ -14,7 +14,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64 ./.tooling/gradle-9.9.4/bin/gradle 
 - 调试包：`app/build/outputs/apk/debug/app-debug.apk`
 - 发布包：`app/build/outputs/apk/release/app-release.apk`（已开启 R8 压缩/资源收缩，约 2.6 MB）
 - 发布签名：`keystore/vol17a17.jks`，alias `vol17a17`，密码 `vol17a17`
-- 版本：versionCode 2 / versionName 2.0，包名 `com.dsh.vol17.a17`，应用名「音量面板 A17」
+- 版本：versionCode 2 / versionName 2.0，包名 `io.github.vol17a17`，应用名「音量面板 A17」
 
 ## 开发开关（设置 → 开发选项，仅 debuggable 构建显示）
 
@@ -42,7 +42,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64 ./.tooling/gradle-9.9.4/bin/gradle 
 9. 极限回弹：在最大/最小处继续拖拽，胶囊整体上下移动（最大约 56dp），松手回弹。
 10. 返回手势：紧凑胶囊右侧、完整面板两侧边缘滑动，确认不被悬浮窗吞掉且能正确返回/关闭。
 11. 消费开关关闭：用 AndVM 虚拟机和普通应用测试音量键；确认系统面板与我们的面板叠加情况是否可接受，检查 `performGlobalAction(BACK)` 的返回行为。
-12. 旧软件共存：老包 `com.dsh.vol17` 与新版包 `com.dsh.vol17.a17` 同时安装；旧无障碍服务不被启用。
+12. 旧软件共存：老包 `com.dsh.vol17` 与新版包 `io.github.vol17a17` 同时安装；旧无障碍服务不被启用。
 13. 发布包：R8 后服务组件、通知监听、Lottie 动画仍工作；调试广播接收器在 release 不注册；无崩溃。
 14. 最终交付：把 release APK 与源码归档复制到 `/sdcard/MT2/mcp/SystemUI_work/`，更新目标/时间线/设备账本。
 
@@ -50,10 +50,10 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64 ./.tooling/gradle-9.9.4/bin/gradle 
 
 ```bash
 ADB=/usr/lib/android-sdk/platform-tools/adb
-$ADB shell am broadcast -a com.dsh.vol17.a17.DEBUG_COMPACT -p com.dsh.vol17.a17
-$ADB shell am broadcast -a com.dsh.vol17.a17.DEBUG_PANEL -p com.dsh.vol17.a17
-$ADB shell am broadcast -a com.dsh.vol17.a17.DEBUG_HIDE -p com.dsh.vol17.a17
-$ADB shell cmd notification allow_listener com.dsh.vol17.a17/com.dsh.vol17.a17.MediaNotificationListenerService
+$ADB shell am broadcast -a io.github.vol17a17.DEBUG_COMPACT -p io.github.vol17a17
+$ADB shell am broadcast -a io.github.vol17a17.DEBUG_PANEL -p io.github.vol17a17
+$ADB shell am broadcast -a io.github.vol17a17.DEBUG_HIDE -p io.github.vol17a17
+$ADB shell cmd notification allow_listener io.github.vol17a17/io.github.vol17a17.MediaNotificationListenerService
 ```
 
 上述 DEBUG 广播只在 debuggable 构建中注册；发布包请用真实音量键验证。

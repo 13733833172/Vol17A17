@@ -1,15 +1,15 @@
 # 音量面板 A17（Vol17A17）
 
 ![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
-![Version](https://img.shields.io/badge/version-2.1.0-green)
+![Version](https://img.shields.io/badge/version-2.2.0-green)
 ![Platform](https://img.shields.io/badge/Android-12%2B-brightgreen)
 
 下载：[最新 Release](../../releases/latest) · [问题反馈](../../issues) · [创意工坊示例](docs/examples/vol17-workshop-example.json)
 
 复刻 Android 17 音量面板的独立 Android 应用：紧凑胶囊 + 完整面板，支持系统实时模糊、动态取色、Shizuku 自动化、双界面风格和本地创意工坊样式。
 
-- 包名：`com.dsh.vol17.a17`
-- 当前版本：`2.1.0`（versionCode 3）
+- 包名：`io.github.vol17a17`
+- 当前版本：`2.2.0`（versionCode 4）
 - 最低系统：Android 12（API 31）；编译 SDK 37 / 目标 36
 - 项目自身许可：**GPL-3.0-only**
 
@@ -39,7 +39,9 @@
 
 ## 安装
 
-从 GitHub Releases 下载 `Vol17A17-2.1.0-release.apk` 安装。发布页同时提供 `SHA256SUMS.txt`。
+从 GitHub Releases 下载 `Vol17A17-2.2.0-release.apk` 安装。发布页同时提供 `SHA256SUMS.txt`。
+
+> 2.2.0 起应用包名改为 `io.github.vol17a17`（旧版为 `com.dsh.vol17.a17`）。由于 Android 包名变更，不能覆盖安装旧版，请先卸载旧版再安装 2.2.0（旧版数据不会自动迁移）。
 
 首次使用需要在系统设置中开启“音量面板 A17”无障碍服务；如需后台保活/自动开启无障碍，还需安装并授权 Shizuku。应用内主页会显示缺失的权限。
 

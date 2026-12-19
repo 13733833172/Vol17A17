@@ -32,7 +32,7 @@
  * When exactness on Android 17 matters, read the platform resources as in A17DynamicColors.kt.
  */
 
-package com.dsh.vol17.a17.ui
+package io.github.vol17a17.ui
 
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
