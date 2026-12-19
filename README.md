@@ -15,6 +15,17 @@
 
 > 本项目不是系统应用，无法替换系统音量键面板本身；它通过无障碍服务监听音量键并显示自定义音量界面。普通应用权限限制详见 `docs/` 与下文“已知限制”。
 
+
+## 截图
+
+| 主页 | 创意工坊 | 设置 |
+| --- | --- | --- |
+| ![主页](docs/screenshots/home.jpg) | ![创意工坊](docs/screenshots/workshop.jpg) | ![设置](docs/screenshots/settings.jpg) |
+
+| 完整面板 | 紧凑胶囊 |
+| --- | --- |
+| ![完整面板](docs/screenshots/full-panel.jpg) | ![紧凑胶囊](docs/screenshots/capsule.jpg) |
+
 ## 功能
 
 - **A17 音量面板**：紧凑胶囊、完整面板、铃声模式抽屉、手势/返回、预测返回、横竖屏布局。
