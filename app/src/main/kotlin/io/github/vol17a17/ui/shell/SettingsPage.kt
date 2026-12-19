@@ -139,6 +139,18 @@ fun SettingsPage(
                     }
                     row {
                         FamilySwitchRow(
+                            title = stringResource(R.string.blur_mode_title),
+                            summary = stringResource(
+                                if (state.useSystemBlur) R.string.blur_mode_on_support
+                                else R.string.blur_mode_off_support,
+                            ),
+                            checked = state.useSystemBlur,
+                            onCheckedChange = actions.onUseSystemBlurChange,
+                            icon = Icons.Rounded.BlurOn,
+                        )
+                    }
+                    row {
+                        FamilySwitchRow(
                             title = stringResource(R.string.haptics_title),
                             summary = stringResource(R.string.haptics_support),
                             checked = state.haptics,

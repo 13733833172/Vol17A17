@@ -194,6 +194,18 @@ fun ThemePage(
                         )
                     }
                     row {
+                        FamilySwitchRow(
+                            title = stringResource(R.string.blur_mode_title),
+                            summary = stringResource(
+                                if (state.useSystemBlur) R.string.blur_mode_on_support
+                                else R.string.blur_mode_off_support,
+                            ),
+                            checked = state.useSystemBlur,
+                            onCheckedChange = actions.onUseSystemBlurChange,
+                            icon = Icons.Rounded.BlurOn,
+                        )
+                    }
+                    row {
                         FamilyNavRow(
                             title = stringResource(R.string.theme_palette_title),
                             summary = stringResource(

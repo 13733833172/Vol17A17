@@ -175,6 +175,10 @@ class SettingsActivity : ComponentActivity() {
             Prefs.setDevDeviceSwitcher(this, enabled)
             uiState = uiState.copy(devDeviceSwitcher = enabled)
         },
+        onUseSystemBlurChange = { enabled ->
+            Prefs.setUseSystemBlur(this, enabled)
+            uiState = uiState.copy(useSystemBlur = enabled)
+        },
     )
 
     override fun onDestroy() {
@@ -384,6 +388,7 @@ class SettingsActivity : ComponentActivity() {
             workshopConfigs = WorkshopStore.load(this),
             activeWorkshopId = WorkshopStore.activeId(this),
             lastMainPageIndex = Prefs.mainPageIndex(this),
+            useSystemBlur = Prefs.useSystemBlur(this),
         )
     }
 

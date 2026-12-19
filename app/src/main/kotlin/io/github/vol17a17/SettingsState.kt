@@ -47,6 +47,7 @@ data class SettingsUiState(
     val workshopConfigs: List<WorkshopConfig> = emptyList(),
     val activeWorkshopId: String = "",
     val lastMainPageIndex: Int = 0,
+    val useSystemBlur: Boolean = true,
 )
 
 /** User actions exposed by the settings shell. All persistence lives in SettingsActivity. */
@@ -77,4 +78,5 @@ class SettingsActions(
     val onDevFullPanelOverlayChange: (Boolean) -> Unit,
     val onDevCapsuleSystemPanelChange: (Boolean) -> Unit,
     val onDevDeviceSwitcherChange: (Boolean) -> Unit,
+    val onUseSystemBlurChange: (Boolean) -> Unit,
 )

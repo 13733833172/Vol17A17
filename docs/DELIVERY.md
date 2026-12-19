@@ -2,14 +2,14 @@
 
 - 包名：`io.github.vol17a17`
 - 应用名：音量面板 A17
-- 版本：2.2.0（versionCode 4）
+- 版本：2.2.1（versionCode 5）
 - 最低系统：Android 12（API 31）；编译 SDK 37 / 目标 36
-- 2.2.0 起包名为 `io.github.vol17a17`；与旧版 `com.dsh.vol17.a17` 不兼容覆盖，需卸载旧版
+- 2.2.1 起包名为 `io.github.vol17a17`；与旧版 `com.dsh.vol17.a17` 不兼容覆盖，需卸载旧版
 
 ## GitHub 发布产物
 
-- `Vol17A17-2.2.0-release.apk`：已签名发布版（R8 + 资源收缩）。
-- `Vol17A17-2.2.0-source.zip`：公开源码，不含 keystore、本地属性和构建产物。
+- `Vol17A17-2.2.1-release.apk`：已签名发布版（R8 + 资源收缩）。
+- `Vol17A17-2.2.1-source.zip`：公开源码，不含 keystore、本地属性和构建产物。
 - `README.md`、`CHANGELOG.md`、`LICENSE`、`THIRD_PARTY_NOTICES.md`。
 
 ## 构建

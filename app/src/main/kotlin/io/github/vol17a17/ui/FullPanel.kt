@@ -885,8 +885,9 @@ private fun VolumePanelSurface(
     val panelCorner = workshopStyle?.shapes?.get("panelCornerRadiusDp") ?: 28f
     val panelShape = RoundedCornerShape(topStart = panelCorner.dp, topEnd = panelCorner.dp)
     val blurFeature = panelBlurEnabled(context)
+    val systemBlurMode = Prefs.useSystemBlur(context)
     var systemBlurActive by remember { mutableStateOf(false) }
-    val useBlur = blurFeature && (state.backdrop != null || systemBlurActive)
+    val useBlur = blurFeature && (state.backdrop != null || (systemBlurMode && systemBlurActive))
     val backdropImage = remember(state.backdrop) { state.backdrop?.asImageBitmap() }
     var panelOffset by remember { mutableStateOf(IntOffset.Zero) }
 
@@ -908,7 +909,7 @@ private fun VolumePanelSurface(
             }
             .drawBehind {
                 val image = backdropImage
-                if (useBlur && !(blurFeature && systemBlurActive) && image != null) {
+                if (useBlur && !(systemBlurMode && systemBlurActive) && image != null) {
                     val scale = backScale()
                     if (scale != 1f) {
                         // Predictive back scales the panel. Inverse-scale the
@@ -940,7 +941,7 @@ private fun VolumePanelSurface(
                 }
             },
     ) {
-        if (blurFeature) {
+        if (blurFeature && systemBlurMode) {
             AndroidView(
                 factory = { ctx ->
                     View(ctx).apply {

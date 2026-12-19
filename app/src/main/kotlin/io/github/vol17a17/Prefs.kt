@@ -12,6 +12,7 @@ object Prefs {
     const val KEY_DEV_CONSUME_VOLUME_KEYS = "devConsumeVolumeKeys"
     const val KEY_DEV_OVERSCROLL = "devOverscroll"
     const val KEY_DEV_BLUR = "devBlur"
+    const val KEY_USE_SYSTEM_BLUR = "useSystemBlur"
     const val KEY_DEV_VM_HANDOFF = "devVmHandoff"
     const val KEY_DEV_VM_HANDOFF_WHITELIST = "devVmHandoffWhitelist"
     const val KEY_DEV_FULL_PANEL_OVERLAY = "devFullPanelOverlay"
@@ -168,6 +169,10 @@ object Prefs {
     }
 
     fun devBlur(c: Context): Boolean = prefs(c).getBoolean(KEY_DEV_BLUR, true)
+    fun useSystemBlur(c: Context): Boolean = prefs(c).getBoolean(KEY_USE_SYSTEM_BLUR, true)
+    fun setUseSystemBlur(c: Context, v: Boolean) {
+        prefs(c).edit().putBoolean(KEY_USE_SYSTEM_BLUR, v).apply()
+    }
     fun setDevBlur(c: Context, v: Boolean) {
         prefs(c).edit().putBoolean(KEY_DEV_BLUR, v).apply()
     }

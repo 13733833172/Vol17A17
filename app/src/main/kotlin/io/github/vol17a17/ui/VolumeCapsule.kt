@@ -253,7 +253,7 @@ fun VolumeCapsule(
         // Keep the slider's maximum (thumb/track top) below it instead of
         // changing the ringer layer order or geometry again.
         val maxVolumeTopInset = if (horizontalDrawer) 8.dp else 0.dp
-        val liveBlur = useBackdrop && !horizontalDrawer
+        val liveBlur = useBackdrop && !horizontalDrawer && Prefs.useSystemBlur(context)
         if (liveBlur) {
             val unionTop = (sliderTop - 58.dp) - (drawerGrow * drawerProgress).dp
             val unionBottom = sliderTop + sliderHeight + 58.dp
