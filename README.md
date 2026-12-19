@@ -84,6 +84,12 @@ keyPassword=...
 
 没有该文件时 `assembleRelease` 仍会生成未签名 APK。**仓库不包含发布 keystore 与密码。**
 
+## 开发文档
+
+- [开发复盘手册](docs/AI-DEVELOPMENT-HANDBOOK.md)
+- [UI 壳移植说明](docs/UI-SHELL-PORT.md)
+- [交付说明](docs/DELIVERY.md)
+
 ## 已知限制
 
 - 普通应用无法完全阻止 HyperOS 系统面板叠加，具体取决于消费音量键模式。
