@@ -1,0 +1,48 @@
+name: Bug 报告 / Bug report
+description: 报告音量面板、设置、创意工坊或权限问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先确认使用的是最新 Release，并尽量附上复现步骤和日志。
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      description: 例如 2.1.0（可在 设置 → 关于 查看）
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与系统
+      description: 厂商/型号、Android 版本、是否使用 Shizuku/root
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: 1. ...\n2. ...\n3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为与实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 如有 logcat、录屏或截图请贴上；请先去掉隐私信息
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我已搜索过已有 Issue，并确认不是重复问题
+          required: true

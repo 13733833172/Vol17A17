@@ -181,6 +181,11 @@ private fun SettingsNavHost(
                     AboutPage(state, PaddingValues(0.dp))
                 }
             }
+            entry<Route.License>(swipeDismiss = swipeBackDirection) { _ ->
+                SettingsNavEntry(pageTheme, interceptPredictiveBack, onBack) {
+                    LicensePage(PaddingValues(0.dp))
+                }
+            }
         }
     }
 }

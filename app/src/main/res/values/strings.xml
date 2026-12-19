@@ -87,7 +87,7 @@
     <string name="style_support">当前为 Android 17，后续可扩展更多可替换样式</string>
     <string name="style_name">Android 17</string>
     <string name="about_license_title">开源说明</string>
-    <string name="about_license_support">GPL-3.0-only；含 AOSP SystemUI 17（Apache-2.0）</string>
+    <string name="about_license_support">GPL-3.0-only 与第三方声明；点击在应用内查看全文</string>
     <string name="settings_footer">修改立即生效</string>
     <string name="connect_device">连接设备</string>
 
@@ -301,6 +301,10 @@
     <string name="about_license_gpl_desc">GPL-3.0-only；完整第三方声明见项目根目录 THIRD_PARTY_NOTICES.md</string>
     <string name="about_license_apache_title">Apache-2.0 文本</string>
     <string name="about_license_apache_desc">许可文本见 docs/licenses/APACHE-2.0.txt</string>
+    <string name="license_page_title">开源许可</string>
+    <string name="license_gpl_section">GPL-3.0-only（本应用）</string>
+    <string name="license_third_party_section">第三方声明</string>
+    <string name="license_apache_section">Apache-2.0</string>
     <string name="workshop_format_hint">示例：{"name":"我的样式","description":"说明","light":{"primary":"#00639B"},"shape":{"capsuleWidthDp":60},"blur":{"radiusDp":23}}</string>
     <string name="android_version_format">Android %1$s（API %2$d）</string>
     <string name="theme_miuix_monet_title">Miuix 自定义配色</string>

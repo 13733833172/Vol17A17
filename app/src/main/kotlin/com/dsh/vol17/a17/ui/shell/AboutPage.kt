@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.dsh.vol17.a17.R
 import com.dsh.vol17.a17.SettingsUiState
 import com.dsh.vol17.a17.ui.ix.nav.LocalNavigator
+import com.dsh.vol17.a17.ui.ix.nav.Route
 
 @Composable
 fun AboutPage(
@@ -56,9 +57,10 @@ fun AboutPage(
             item {
                 FamilySection(title = stringResource(R.string.about_section_license)) {
                     row {
-                        FamilyInfoRow(
+                        FamilyNavRow(
                             title = stringResource(R.string.about_license_title),
                             summary = stringResource(R.string.about_license_support),
+                            onClick = { navigator.push(Route.License) },
                             icon = Icons.Rounded.Description,
                         )
                     }

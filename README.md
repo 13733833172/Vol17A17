@@ -1,5 +1,11 @@
 # 音量面板 A17（Vol17A17）
 
+![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)
+![Version](https://img.shields.io/badge/version-2.1.0-green)
+![Platform](https://img.shields.io/badge/Android-12%2B-brightgreen)
+
+下载：[最新 Release](../../releases/latest) · [问题反馈](../../issues) · [创意工坊示例](docs/examples/vol17-workshop-example.json)
+
 复刻 Android 17 音量面板的独立 Android 应用：紧凑胶囊 + 完整面板，支持系统实时模糊、动态取色、Shizuku 自动化、双界面风格和本地创意工坊样式。
 
 - 包名：`com.dsh.vol17.a17`
@@ -22,7 +28,7 @@
 
 ## 安装
 
-从 GitHub Releases 下载 `Vol17A17-2.1.0-release.apk` 安装。
+从 GitHub Releases 下载 `Vol17A17-2.1.0-release.apk` 安装。发布页同时提供 `SHA256SUMS.txt`。
 
 首次使用需要在系统设置中开启“音量面板 A17”无障碍服务；如需后台保活/自动开启无障碍，还需安装并授权 Shizuku。应用内主页会显示缺失的权限。
 
@@ -75,6 +81,6 @@ keyPassword=...
 
 ## 许可与致谢
 
-- 本项目：GPL-3.0-only，见 [LICENSE](LICENSE)。
+- 本项目：GPL-3.0-only，见 [LICENSE](LICENSE)。应用内“设置 → 关于 → 开源许可”也内置 GPL-3.0、第三方声明与 Apache-2.0 全文。
 - UI 框架/设置壳、颜色引擎、底栏、预测返回等改编自 [InstallerX Revived](https://github.com/wxxsfxyzm/InstallerX-Revived)（GPL-3.0-only），保留原始 SPDX/版权头。
 - Miuix（top.yukonga.miuix.kmp）、AOSP/AndroidX/Material3、Material Color Utilities、Shizuku、Lottie 等依赖；详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `docs/licenses/`。

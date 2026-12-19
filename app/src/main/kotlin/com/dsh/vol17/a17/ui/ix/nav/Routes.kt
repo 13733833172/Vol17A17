@@ -26,4 +26,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Permissions : Route
+
+    @Serializable
+    data object License : Route
 }
