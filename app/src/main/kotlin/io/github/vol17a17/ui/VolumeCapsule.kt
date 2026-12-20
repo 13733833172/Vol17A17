@@ -173,13 +173,11 @@ fun VolumeCapsule(
     // surfaceEffect0 alpha 0.5. Only the snapshot fallback needs an adaptive
     // alpha because it lacks A17's system backdrop darkening.
     var systemBlurActive by remember { mutableStateOf(false) }
-    val maskAlpha = if (!systemBlurActive && isSystemInDarkTheme()) {
-        val t = ((state.backdropLuminance - 0.18f) / 0.22f).coerceIn(0f, 1f)
-        val smooth = t * t * (3f - 2f * t)
-        0.50f + 0.30f * smooth
-    } else {
-        0.50f
-    }
+    // A17 source uses surfaceEffect0 @ 0.50, but on saturated solid-color
+    // backdrops the capsule outer tint was visibly too transparent in both
+    // light and dark. Use one shared, stronger MD3 mask for both themes so
+    // the capsule is equally legible in light and dark (no dark-only tweak).
+    val maskAlpha = 0.80f
     val compactMask = if (useBackdrop) {
         compactBackground.copy(alpha = maskAlpha)
     } else {

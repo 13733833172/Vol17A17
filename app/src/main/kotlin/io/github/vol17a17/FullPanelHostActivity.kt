@@ -94,10 +94,9 @@ class FullPanelHostActivity : ComponentActivity() {
                             if (Prefs.devDeviceSwitcher(this@FullPanelHostActivity) &&
                                 openSystemOutputSwitcher(this@FullPanelHostActivity)
                             ) {
-                                // Accessibility-overlay/system dialog windows are
-                                // above the panel on some ROMs; close our panel
-                                // after launching so the system UI is visible.
-                                FullPanelBridge.dismiss()
+                                // Activity host is below SystemUI overlays, so the
+                                // official MediaOutputDialog appears above the
+                                // panel. Keep the panel open and resume on return.
                             } else {
                                 state.mediaOutputOpen = true
                             }

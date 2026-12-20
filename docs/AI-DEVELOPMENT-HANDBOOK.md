@@ -330,3 +330,7 @@
 - 设置壳：主页 / 创意工坊 / 设置；Material 3 Expressive + Miuix；预测返回；应用内许可页。
 - 创意工坊：多配置导入、已导入列表优先、导入、默认配置；名称/简介/JSON 可编辑；颜色/形状/模糊 token 已接入音量 UI。
 - 台账：22 条变更全部关闭，无未关闭项。
+
+## 已知问题记录
+
+- [KI-001：首次预览期间长按音量键不调音量](https://github.com/13733833172/Vol17A17/blob/main/docs/KNOWN-ISSUES.md)

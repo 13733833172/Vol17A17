@@ -19,9 +19,12 @@
 
 package io.github.vol17a17.ui
 
+import android.app.WallpaperManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.ColorRes
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +38,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import io.github.vol17a17.ActiveWorkshopStyle
@@ -59,6 +63,11 @@ import com.materialkolor.scheme.SchemeTonalSpot
 data class A17VolumeColors(
     /** customColorSurfaceEffect0: primary palette tone 90 (light) / 20 (dark), alpha 0.5. */
     val surfaceEffect0: Color,
+    /**
+     * customColorSurfaceEffect2: primary palette tone 100 (light) / 90 (dark),
+     * alpha 0.32 (light) / 0.15 (dark). A17 composites SE0 over SE2 for the full panel.
+     */
+    val surfaceEffect2: Color,
     /**
      * A17 volume_dialog_view_background_blur_fallback:
      * system_accent1_200 (light) / system_accent1_800 (dark), opaque.
@@ -89,6 +98,7 @@ object A17VolumeColorsFactory {
     fun create(context: Context, dark: Boolean): A17VolumeColors {
         val palette = a17DynamicScheme(context, dark).primaryPalette
         val surfaceEffect0Base = Color(palette.tone(if (dark) 20 else 90))
+        val surfaceEffect2Base = Color(palette.tone(if (dark) 90 else 100))
         // VolumeDialogRingerViewBinder / SlidersViewBinder use
         // volume_dialog_view_background_blur_fallback:
         //   light @android:color/system_accent1_200
@@ -100,6 +110,7 @@ object A17VolumeColorsFactory {
             // CustomDynamicColors.surfaceEffect0(): .setOpacity(s -> .5)
             surfaceEffect0 = style?.color(dark, "surfaceEffect0")
                 ?: surfaceEffect0Base.copy(alpha = 0.50f),
+            surfaceEffect2 = surfaceEffect2Base.copy(alpha = if (dark) 0.15f else 0.32f),
             surfaceEffect0Fallback = style?.color(dark, "surfaceEffect0Fallback") ?: fallback,
             shadePanelFallback = style?.color(dark, "surfaceEffect0Fallback") ?: fallback,
         )
@@ -193,7 +204,6 @@ fun A17AppTheme(content: @Composable () -> Unit) {
         dark,
     )
     val volumeColors = rememberA17VolumeColors(dark)
-
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
             LocalA17VolumeColors provides volumeColors,
@@ -204,10 +214,11 @@ fun A17AppTheme(content: @Composable () -> Unit) {
 
 /**
  * Android 17's own MD3 dynamic colors are generated at Spec 2026 (TONAL_SPOT,
- * contrast 0) from the current wallpaper seed. A17's ThemeOverlayController
- * feeds MaterialDynamicColors from libmonet; Material Color Utilities 6.1.0
- * exposes the same Spec 2026 Kotlin engine, so we generate our own table
- * instead of relying on the host Android 16 platform resources (Spec 2021/25).
+ * contrast 0) from the home wallpaper's extracted primary color (A17
+ * ThemeOverlayController uses WallpaperManager.FLAG_SYSTEM), not from the host's
+ * already-normalized system_accent1_500 palette entry. Material Color Utilities
+ * 6.1.0 exposes the same Spec 2026 Kotlin engine, so we generate the table
+ * locally instead of relying on host Android 16 resources (Spec 2021/25).
  */
 @OptIn(InternalMaterialKolorApi::class)
 private fun a17GeneratedColorScheme(context: Context, dark: Boolean): ColorScheme {
@@ -269,7 +280,7 @@ private fun a17GeneratedColorScheme(context: Context, dark: Boolean): ColorSchem
 
 @OptIn(InternalMaterialKolorApi::class)
 private fun a17DynamicScheme(context: Context, dark: Boolean): DynamicScheme {
-    val seed = context.getColor(android.R.color.system_accent1_500)
+    val seed = a17WallpaperSeed(context)
     return SchemeTonalSpot(
         sourceColorHctList = listOf(Hct.fromInt(seed)),
         isDark = dark,
@@ -277,6 +288,33 @@ private fun a17DynamicScheme(context: Context, dark: Boolean): DynamicScheme {
         specVersion = SpecVersion.SPEC_2026,
         platform = DynamicScheme.Platform.PHONE,
     )
+}
+
+/**
+ * A17 ThemeOverlayController uses ColorScheme.getSeedColor(WallpaperColors)
+ * from the home wallpaper (FLAG_SYSTEM), NOT system_accent1_500. The latter is an
+ * already-normalized palette entry and produces visibly different colors for
+ * saturated/solid wallpapers. Use the wallpaper's primary extracted color; fall
+ * back to the host accent only when wallpaper colors are unavailable.
+ *
+ * A17 replaces seeds with chroma < 5 with Google Blue (see ColorScheme.java).
+ */
+private fun a17WallpaperSeed(context: Context): Int {
+    val wm = runCatching {
+        context.getSystemService(WallpaperManager::class.java)
+    }.getOrNull()
+    val primary = runCatching {
+        wm?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+            ?.primaryColor
+            ?.toArgb()
+    }.getOrNull() ?: runCatching {
+        wm?.drawable
+            ?.toBitmap(256, 256, Bitmap.Config.ARGB_8888)
+            ?.let { android.app.WallpaperColors.fromBitmap(it).primaryColor.toArgb() }
+    }.getOrNull()
+    val seed = primary ?: context.getColor(android.R.color.system_accent1_500)
+    val hct = Hct.fromInt(seed)
+    return if (seed == 0 || hct.chroma < 5.0) 0xFF4285F4.toInt() else seed
 }
 
 /**

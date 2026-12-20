@@ -215,8 +215,10 @@ private fun SettingsMainShell(
     actions: SettingsActions,
 ) {
     val navigator = LocalNavigator.current
+    // Always open the app on Home; remembering the last tab made a fresh
+    // launch land on Settings and looked like a broken first screen.
     val pagerState = rememberPagerState(
-        initialPage = state.lastMainPageIndex.coerceIn(0, mainTabs.lastIndex),
+        initialPage = 0,
         pageCount = { mainTabs.size },
     )
     val mainPagerState = rememberMainPagerState(pagerState)

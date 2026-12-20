@@ -104,8 +104,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -113,6 +117,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -137,6 +142,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.sign
 import kotlin.math.roundToInt
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -299,9 +308,13 @@ fun FullVolumePanelScreen(
     val scope = rememberCoroutineScope()
     val enter = remember { Animatable(0f) }
     var backProgress by remember { mutableFloatStateOf(0f) }
+    // Panel scale is driven only by the raw horizontal distance, never by
+    // whether the back action is triggerable / active.
+    var backPanelProgress by remember { mutableFloatStateOf(0f) }
     var backIndicatorVisible by remember { mutableStateOf(false) }
     var backIndicatorLeft by remember { mutableStateOf(true) }
     var backIndicatorY by remember { mutableFloatStateOf(0f) }
+    var backStartY by remember { mutableFloatStateOf(0f) }
     var backHapticActive by remember { mutableStateOf(false) }
     var mediaBackProgress by remember { mutableFloatStateOf(0f) }
     var mediaBackFromLeft by remember { mutableStateOf(true) }
@@ -417,25 +430,41 @@ fun FullVolumePanelScreen(
         insets.calculateLeftPadding(layoutDirection),
         insets.calculateRightPadding(layoutDirection),
     )
+    val backDensity = LocalDensity.current
+    // A17's back panel window is 268dp high; vertical rubber-band range is
+    // (268dp - 48dp) / 2 = 110dp, not half of the full display.
+    val backMaxYOffset = with(backDensity) { 110.dp.toPx() }
     val manualBackModifier = if (manualBackGesture) {
         Modifier.edgeBackGesture(
             onStart = { isLeft, y ->
                 VolLog.i("Back", "start left=$isLeft y=$y")
                 backIndicatorLeft = isLeft
-                backIndicatorY = y
+                backStartY = y
+                backIndicatorY = y - with(backDensity) { 64.dp.toPx() }
                 backIndicatorVisible = true
                 backHapticActive = false
                 mediaBackFromLeft = isLeft
                 mediaBackStartY = y
                 mediaBackCurrentY = y
+                backPanelProgress = 0f
             },
-            onProgress = { progress, y ->
-                backIndicatorY = y
+            onProgress = { progress, y, distanceProgress ->
+                // A17 anchors the back indicator at the original touch Y and
+                // rubber-bands vertical movement to a small range. The more
+                // the finger moves vertically, the slower the indicator moves.
+                val yOffset = y - backStartY
+                val yProgress = (abs(yOffset) / (backMaxYOffset * 15f + 1f))
+                    .coerceIn(0f, 1f)
+                // A17 places the indicator 64dp above the original touch and
+                // rubber-bands vertical movement instead of following it 1:1.
+                backIndicatorY = (backStartY - with(backDensity) { 64.dp.toPx() }) +
+                    sign(yOffset) * yProgress * backMaxYOffset
                 mediaBackCurrentY = y
-                if (!backHapticActive && progress >= 0.4f) {
+                backPanelProgress = distanceProgress
+                if (!backHapticActive && progress >= 0.5f) {
                     A17Haptics.back(hapticContext)
                     backHapticActive = true
-                } else if (backHapticActive && progress < 0.2f) {
+                } else if (backHapticActive && progress < 0.45f) {
                     A17Haptics.backCancel(hapticContext)
                     backHapticActive = false
                 }
@@ -454,6 +483,7 @@ fun FullVolumePanelScreen(
                     A17Haptics.back(hapticContext)
                     backHapticActive = true
                 }
+                backPanelProgress = 1f
                 if (state.mediaDialogOpen) {
                     state.mediaDialogOpen = false
                     mediaBackProgress = 0f
@@ -474,6 +504,13 @@ fun FullVolumePanelScreen(
                 if (backHapticActive) {
                     A17Haptics.backCancel(hapticContext)
                     backHapticActive = false
+                }
+                scope.launch {
+                    animate(
+                        initialValue = backPanelProgress,
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
+                    ) { value, _ -> backPanelProgress = value }
                 }
                 if (state.mediaDialogOpen || state.mediaOutputOpen) {
                     scope.launch {
@@ -573,18 +610,21 @@ fun FullVolumePanelScreen(
         Box(
             Modifier
                 .matchParentSize()
-                // A17 dims the wallpaper outside the panel by 0.6 (measured:
-                // pure 255 wallpaper -> 102 at the top of the official
-                // screenshots). This is a Compose scrim drawn *behind* the
-                // panel: the panel's blurred snapshot is opaque and drawn on
-                // top, so its own backdrop/tint is never dimmed.
-                .background(Color.Black.copy(alpha = 0.6f))
+                // The 0.6 dim is applied by the window's FLAG_DIM_BEHIND,
+                // behind this window, so BackgroundBlurDrawable blurs the
+                // dimmed backdrop like A17's SystemUIDialog. Do not draw a
+                // second in-window scrim here.
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) { dismiss(false) }
         )
 
+        val manualPanelProgress by animateFloatAsState(
+            targetValue = if (manualBackGesture) backPanelProgress else backProgress,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = 500f),
+            label = "manualPanelBackProgress",
+        )
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -595,7 +635,11 @@ fun FullVolumePanelScreen(
                 )
                 .widthIn(max = 800.dp)
                 .graphicsLayer {
-                    val p = backProgress
+                    // For the manual overlay gesture, the A17 back scale
+                    // starts after the indicator activates. Using the raw
+                    // indicator progress here made the panel jump to its
+                    // scaled back position at the 16dp trigger.
+                    val p = if (manualBackGesture) manualPanelProgress else backProgress
                     val e = enter.value
                     // A17 bottom-sheet spec: scale only, pivot bottom-center, no edge difference.
                     // minScale = 1 - 48dp / screenWidthPx; scale = 1 - BACK_GESTURE(p)*(1-minScale).
@@ -728,9 +772,12 @@ fun FullVolumePanelScreen(
         if (manualBackGesture) {
             val density = LocalDensity.current
             val indicatorYDp = with(density) {
+                // A17 clamps the 268dp panel top to the display top, so the
+                // 48dp indicator centre cannot go above 134dp (110dp top
+                // padding here), leaving a gap below the status bar.
                 (backIndicatorY - 24.dp.toPx()).coerceIn(
-                    64.dp.toPx(),
-                    (maxHeight.toPx() - 24.dp.toPx()).coerceAtLeast(64.dp.toPx()),
+                    110.dp.toPx(),
+                    (maxHeight.toPx() - 24.dp.toPx()).coerceAtLeast(110.dp.toPx()),
                 ).toDp()
             }
             AnimatedVisibility(
@@ -743,7 +790,6 @@ fun FullVolumePanelScreen(
                     .align(
                         if (backIndicatorLeft) Alignment.TopStart else Alignment.TopEnd
                     )
-                    .padding(horizontal = 14.dp)
                     .offset(y = indicatorYDp),
             ) {
                 BackGestureIndicator(
@@ -928,6 +974,10 @@ private fun VolumePanelSurface(
                                 dstOffset = IntOffset(-panelOffset.x, -panelOffset.y),
                                 dstSize = IntSize(image.width, image.height),
                                 filterQuality = FilterQuality.Low,
+                                colorFilter = ColorFilter.tint(
+                                    Color.Black.copy(alpha = 0.6f),
+                                    BlendMode.SrcAtop,
+                                ),
                             )
                         }
                     } else {
@@ -936,6 +986,10 @@ private fun VolumePanelSurface(
                             dstOffset = IntOffset(-panelOffset.x, -panelOffset.y),
                             dstSize = IntSize(image.width, image.height),
                             filterQuality = FilterQuality.Low,
+                            colorFilter = ColorFilter.tint(
+                                Color.Black.copy(alpha = 0.6f),
+                                BlendMode.SrcAtop,
+                            ),
                         )
                     }
                 }
@@ -967,41 +1021,21 @@ private fun VolumePanelSurface(
         }
         Surface(
             shape = panelShape,
-            // A17's full-panel blurred background uses surfaceEffect1
-            // (neutral tone 98 light / 6 dark, alpha 0.54); surfaceEffect0 is
-            // the tinted compact-capsule role. Using SE0 here made the large
-            // panel visibly too blue compared with A17.
-            // Measured against A17 on the same wallpaper: its full-panel
-            // backdrop is much more covered than our old near-white surface at
-            // 0.54 alpha (stripe contrast ~1/3 and a gray tint). A17's effective
-            // overlay is ~0.84 alpha with a neutral-gray tone in both themes.
+            // A17 SystemUIDialogFactoryExt.createBottomSheet:
+            // Surface(color = Color(ColorUtils.compositeColors(
+            //   LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
+            //   LocalAndroidColorScheme.current.surfaceEffect2.toArgb())))
+            // No custom outlineVariant darkening. SE0 (primary tone 90/20 @ .5)
+            // over SE2 (primary tone 100/90 @ .32/.15) is the official light/dark
+            // panel tint; hardcoded darkening was the reason our light panel
+            // looked darker than A17.
             color = if (useBlur) {
-                // Latest same-wallpaper measurement: app mean (197,185,187)
-                // light / (86,78,81) dark vs A17 (179,167,173) /
-                // (72,57,64). Contrast range now matches; the A17 tint is
-                // ~12% darker than outlineVariant in both themes.
-                if (isSystemInDarkTheme()) {
-                    // Pure-white test: A17 dark panel (102,77,81), app
-                    // (102,91,95) at alpha .84. The target tint
-                    // (~73,43,48) matches a 50/50 primaryContainer +
-                    // secondaryContainer blend at 72% brightness.
-                    val a = cs.primaryContainer
-                    val b = cs.secondaryContainer
-                    Color(
-                        red = ((a.red + b.red) / 2f) * 0.72f,
-                        green = ((a.green + b.green) / 2f) * 0.72f,
-                        blue = ((a.blue + b.blue) / 2f) * 0.72f,
-                        alpha = 0.84f,
-                    )
-                } else {
-                    val tint = cs.outlineVariant
-                    tint.copy(
-                        red = tint.red * 0.88f,
-                        green = tint.green * 0.88f,
-                        blue = tint.blue * 0.88f,
-                        alpha = 0.84f,
-                    )
-                }
+                Color(
+                    ColorUtils.compositeColors(
+                        a17Colors.surfaceEffect0.toArgb(),
+                        a17Colors.surfaceEffect2.toArgb(),
+                    ),
+                )
             } else {
                 cs.surface
             },
@@ -1455,9 +1489,9 @@ class VolumePanelDialog(
                             if (Prefs.devDeviceSwitcher(context) &&
                                 openSystemOutputSwitcher(context)
                             ) {
-                                // Official AndroidX path opens SystemUI's
-                                // MediaOutputDialog; close our panel so it does
-                                // not cover the system dialog on overlay hosts.
+                                // TYPE_ACCESSIBILITY_OVERLAY sits above SystemUI,
+                                // so this host must close to reveal the official
+                                // MediaOutputDialog. Activity hosts keep the panel.
                                 FullPanelBridge.dismiss()
                             } else if (overlayWindow) {
                                 // Overlay host: keep the subpage in this window so
@@ -1633,36 +1667,130 @@ private fun Modifier.bottomNavigationGesture(
  */
 private fun Modifier.edgeBackGesture(
     onStart: (Boolean, Float) -> Unit,
-    onProgress: (Float, Float) -> Unit,
+    onProgress: (Float, Float, Float) -> Unit,
     onCommit: () -> Unit,
     onCancel: () -> Unit,
     onEnd: () -> Unit,
 ): Modifier = pointerInput(Unit) {
     val edgeWidth = 24.dp.toPx()
+    val touchSlop = viewConfiguration.touchSlop
+    // A17 navigation_edge_action_drag_threshold.
+    val fixedTriggerPx = 16.dp.toPx()
+    // A17 navigation_edge_action_progress_threshold = 412dp, capped by the
+    // display width. The previous 80dp made the capsule reach its fully
+    // stretched state after only half of a normal swipe.
+    val fixedStretchPx = 412.dp.toPx()
+    // A17 dynamic-deactivate / reactivate thresholds.
+    val reverseCancelPx = 32.dp.toPx()
+    val reactivatePx = 32.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val width = size.width.toFloat()
+        val triggerPx = min(fixedTriggerPx, width / 3f).coerceAtLeast(1f)
+        val stretchPx = min(fixedStretchPx, width).coerceAtLeast(1f)
+        // 0..activation = fully hidden; activation..trigger = visible
+        // transition (non-triggerable); >= trigger = triggerable active.
+        val activationPx = min(touchSlop, triggerPx * 0.5f).coerceAtLeast(0f)
         val fromLeft = down.position.x <= edgeWidth
         val fromRight = down.position.x >= width - edgeWidth
         if (!fromLeft && !fromRight) return@awaitEachGesture
-        onStart(fromLeft, down.position.y)
         val sign = if (fromLeft) 1f else -1f
         var dx = 0f
-        down.consume()
+        var dy = 0f
+        var reverse = 0f
+        var forwardSinceInactive = 0f
+        var activeBaseDx = 0f
+        var started = false
+        var triggered = false
+        var inactive = false
         var active = true
         while (active) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            dx += change.positionChange().x * sign
+            val delta = change.positionChange()
+            val inward = delta.x * sign
+            dx += inward
+            dy += abs(delta.y)
+            if (!started) {
+                // Do not steal a vertical scroll or a plain edge tap.
+                if (abs(dx) < touchSlop && dy < touchSlop) {
+                    active = change.pressed
+                    continue
+                }
+                if (dy > abs(dx)) return@awaitEachGesture
+                started = true
+                onStart(fromLeft, change.position.y)
+            }
+            if (!inactive) {
+                if (triggered) {
+                    if (dx < triggerPx) {
+                        // Outside the triggerable distance: the non-trigger
+                        // zone must not still commit a back action on release.
+                        triggered = false
+                        inactive = true
+                        reverse = 0f
+                        forwardSinceInactive = 0f
+                    } else if (inward < 0f) {
+                        reverse += -inward
+                        if (reverse >= reverseCancelPx) {
+                            // A17 ACTIVE -> INACTIVE: retract along the path,
+                            // but stay alive for a forward reactivation.
+                            triggered = false
+                            inactive = true
+                            reverse = 0f
+                            forwardSinceInactive = 0f
+                        }
+                    } else {
+                        reverse = (reverse - inward).coerceAtLeast(0f)
+                    }
+                } else if (dx >= triggerPx) {
+                    triggered = true
+                    // Each activation is a new back session: its stretch/
+                    // retract origin is the hand position at this trigger,
+                    // not the original touch start.
+                    activeBaseDx = dx
+                }
+            } else {
+                if (inward > 0f) {
+                    forwardSinceInactive += inward
+                } else {
+                    forwardSinceInactive = (forwardSinceInactive + inward).coerceAtLeast(0f)
+                }
+                if (forwardSinceInactive >= reactivatePx && dx >= triggerPx) {
+                    inactive = false
+                    triggered = true
+                    // New session at the current hand position: initial
+                    // stretch is zero, so the indicator is a circle again
+                    // instead of inheriting the old total dx as a capsule.
+                    activeBaseDx = dx
+                    reverse = 0f
+                    forwardSinceInactive = 0f
+                }
+            }
+            val entry = (dx / triggerPx).coerceIn(0f, 1f)
+            val stretch = ((dx - activeBaseDx) / stretchPx).coerceIn(0f, 1f)
+            val progress = when {
+                // Fully hidden after reverse; as the finger moves forward the
+                // visible transition grows 0..0.5 before re-arming.
+                inactive -> 0.5f * (forwardSinceInactive / reactivatePx)
+                    .coerceIn(0f, 1f)
+                triggered -> 0.5f + 0.5f * stretch
+                else -> 0.5f * (
+                    (dx - activationPx) / (triggerPx - activationPx).coerceAtLeast(1f)
+                    ).coerceIn(0f, 1f)
+            }
             onProgress(
-                (dx / (width * 0.5f)).coerceIn(0f, 1f),
+                progress,
                 change.position.y,
+                (dx / stretchPx).coerceIn(0f, 1f),
             )
             change.consume()
             active = change.pressed
         }
-        if (dx > width * 0.20f) onCommit() else onCancel()
-        onEnd()
+        if (started) {
+            if (triggered && !inactive) onCommit() else onCancel()
+            onEnd()
+        }
     }
 }
 
@@ -1679,43 +1807,134 @@ private fun BackGestureIndicator(progress: Float, isLeft: Boolean) {
     val background = if (dark) cs.secondaryContainer else cs.secondaryFixedDim
     val arrow = if (dark) cs.onSecondaryContainer else cs.onSecondaryFixed
     val layoutDirection = LocalLayoutDirection.current
-    Canvas(Modifier.size(48.dp)) {
-        val p = progress.coerceIn(0f, 1f)
-        // A17 BackPanel entry -> active interpolation: the background grows
-        // from a small pill and the chevron thickens while swiping.
-        val bgWidth = size.width * (0.30f + 0.70f * p)
-        val bgHeight = size.height
-        val bgLeft = if (isLeft) 0f else size.width - bgWidth
-        drawRoundRect(
-            color = background,
-            topLeft = Offset(bgLeft, 0f),
-            size = Size(bgWidth, bgHeight),
-            cornerRadius = CornerRadius(bgWidth / 2f, bgWidth / 2f),
-        )
-        val entryLength = 8.6.dp.toPx()
-        val activeLength = 6.4.dp.toPx()
-        val entryHeight = 5.dp.toPx()
-        val activeHeight = 7.2.dp.toPx()
-        val dx = entryLength + (activeLength - entryLength) * p
-        val dy = entryHeight + (activeHeight - entryHeight) * p
-        val cx = bgLeft + bgWidth / 2f
-        val cy = bgHeight / 2f
-        val rtl = layoutDirection == LayoutDirection.Rtl
-        val tipX = if (rtl) cx + dx / 2f else cx - dx / 2f
-        val endX = if (rtl) cx - dx / 2f else cx + dx / 2f
-        val path = Path().apply {
-            moveTo(endX, cy - dy)
-            lineTo(tipX, cy)
-            lineTo(endX, cy + dy)
+    val targetP = progress.coerceIn(0f, 1f)
+    // Shape follows with A17-like spring lag; without this, a fast swipe jumps
+    // straight to the circle and the square edge/far-corner intermediate state
+    // is never rendered long enough to see.
+    val p by animateFloatAsState(
+        targetValue = targetP,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 300f),
+        label = "backShapeProgress",
+    )
+    val entry = (p / 0.5f).coerceIn(0f, 1f)
+    val stretch = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    val targetTriggered = targetP >= 0.5f
+    var appeared by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { appeared = true }
+    val detached by animateFloatAsState(
+        targetValue = if (targetTriggered && appeared) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 450f),
+        label = "backDetached",
+    )
+    val density = LocalDensity.current
+    val entryWidthCurve = CubicBezierEasing(0.19f, 1.27f, 0.71f, 0.86f)
+    val activeWidthCurve = CubicBezierEasing(0.7f, -0.24f, 0.48f, 1.21f)
+    val entryWidthEase = entryWidthCurve.transform(entry)
+    val activeWidthEase = activeWidthCurve.transform(stretch)
+    // Arrow visibility is based on the TARGET position geometry, not the
+    // spring-lagged shape. It therefore appears/disappears independently and
+    // immediately when the finger crosses the enough/not-enough position.
+    val targetEntry = (targetP / 0.5f).coerceIn(0f, 1f)
+    val targetStretch = ((targetP - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    val targetWidthPx = if (!targetTriggered) {
+        with(density) { 51.dp.toPx() } * entryWidthCurve.transform(targetEntry)
+    } else {
+        with(density) {
+            48.dp.toPx() + 12.dp.toPx() * activeWidthCurve.transform(targetStretch)
         }
-        drawPath(
-            path = path,
-            color = arrow,
-            style = Stroke(
-                width = 4.dp.toPx(),
-                cap = StrokeCap.Square,
-                join = StrokeJoin.Miter,
-            ),
-        )
+    }
+    // A17's arrow has a binary visibility target, then its own fade animation
+    // completes regardless of the finger. A continuous 36..46dp alpha made a
+    // stopped finger freeze the arrow in a grey/white half-transparent state.
+    val arrowVisible = targetWidthPx >= with(density) { 40.dp.toPx() }
+    // A17 EdgePanelParams commonArrowDimensAlphaSpring: fade in uses the
+    // postThreshold spring (180 stiffness, .9 damping); fade out uses the
+    // preThreshold spring (2000 stiff, .6 damping). The animation completes
+    // independently after the finger stops.
+    val arrowSpec = if (arrowVisible && appeared) {
+        spring<Float>(dampingRatio = 0.9f, stiffness = 180f)
+    } else {
+        spring<Float>(dampingRatio = 0.6f, stiffness = 2000f)
+    }
+    val arrowAlpha by animateFloatAsState(
+        targetValue = if (!appeared) 0f else if (arrowVisible) 1f else 0f,
+        animationSpec = arrowSpec,
+        label = "backArrowAlpha",
+    )
+    Canvas(Modifier.size(width = 72.dp, height = 48.dp)) {
+        val entryWidth = 51.dp.toPx() * entryWidthEase
+        val activeWidth = 48.dp.toPx() + 12.dp.toPx() * activeWidthEase
+        val bgWidth = entryWidth + (activeWidth - entryWidth) * detached
+        // A17 entry height/corner interpolators (edge and far corners use
+        // independent curves and sizes, not one common radius).
+        val heightEase = CubicBezierEasing(1f, 0.05f, 0.9f, -0.29f)
+            .transform(entry).coerceIn(0f, 1f)
+        val edgeCornerEase = CubicBezierEasing(0f, 1.11f, 0.85f, 0.84f)
+            .transform(entry).coerceIn(0f, 1f)
+        val farCornerEase = CubicBezierEasing(0.03f, 0.19f, 0.14f, 1.09f)
+            .transform(entry).coerceIn(0f, 1f)
+        val entryHeight = 48.dp.toPx() - 2.dp.toPx() * heightEase
+        val bgHeight = entryHeight + (48.dp.toPx() - entryHeight) * detached
+        val entryEdgeCorner = 6.dp.toPx() + 10.dp.toPx() * edgeCornerEase
+        val entryFarCorner = 6.dp.toPx() + 14.dp.toPx() * farCornerEase
+        val edgeCorner = entryEdgeCorner + (24.dp.toPx() - entryEdgeCorner) * detached
+        val farCorner = entryFarCorner + (24.dp.toPx() - entryFarCorner) * detached
+        val margin = 4.dp.toPx() +
+            (10.dp.toPx() + 4.dp.toPx() * stretch) * detached
+        val bgLeft = if (isLeft) margin else size.width - bgWidth - margin
+        val top = (size.height - bgHeight) / 2f
+        val tl = if (isLeft) edgeCorner else farCorner
+        val bl = if (isLeft) edgeCorner else farCorner
+        val tr = if (isLeft) farCorner else edgeCorner
+        val br = if (isLeft) farCorner else edgeCorner
+        val shape = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = bgLeft,
+                    top = top,
+                    right = bgLeft + bgWidth,
+                    bottom = top + bgHeight,
+                    topLeftCornerRadius = CornerRadius(tl, tl),
+                    topRightCornerRadius = CornerRadius(tr, tr),
+                    bottomRightCornerRadius = CornerRadius(br, br),
+                    bottomLeftCornerRadius = CornerRadius(bl, bl),
+                )
+            )
+        }
+        drawPath(shape, background)
+        if (arrowAlpha > 0.001f) {
+            val entryLength = 8.6.dp.toPx() + (8.dp.toPx() - 8.6.dp.toPx()) * entry
+            val activeLength = 6.4.dp.toPx() + (5.6.dp.toPx() - 6.4.dp.toPx()) * stretch
+            val dx = entryLength + (activeLength - entryLength) * detached
+            val entryHeightArrow = 5.dp.toPx() + (5.6.dp.toPx() - 5.dp.toPx()) * entry
+            val activeHeightArrow = 7.2.dp.toPx() + (8.dp.toPx() - 7.2.dp.toPx()) * stretch
+            val dy = entryHeightArrow + (activeHeightArrow - entryHeightArrow) * detached
+            if (bgWidth > dx + 4.dp.toPx()) {
+                val cx = bgLeft + bgWidth / 2f
+                val cy = size.height / 2f
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val tipX = if (rtl) cx + dx / 2f else cx - dx / 2f
+                val endX = if (rtl) cx - dx / 2f else cx + dx / 2f
+                val path = Path().apply {
+                    moveTo(endX, cy - dy)
+                    lineTo(tipX, cy)
+                    lineTo(endX, cy + dy)
+                }
+                // Fast reverse can shrink the spring-lagged background before
+                // the independent 80ms arrow fade finishes. Never let the
+                // arrow exist outside the current capsule.
+                clipPath(shape) {
+                    drawPath(
+                        path = path,
+                        color = arrow.copy(alpha = arrowAlpha),
+                        style = Stroke(
+                            width = 4.dp.toPx(),
+                            cap = StrokeCap.Square,
+                            join = StrokeJoin.Miter,
+                        ),
+                    )
+                }
+            }
+        }
     }
 }

@@ -29,6 +29,7 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Display
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
@@ -126,6 +127,13 @@ class VolumeAccessibilityService :
     private var foregroundClass: String? = null
     /** First volume key only previews the capsule; the next key press changes volume. */
     private var previewKeyOnly = false
+    private var previewKeyCode = 0
+    private var previewKeyHeld = false
+    private val previewHoldRunnable = Runnable {
+        if (!previewKeyOnly || !previewKeyHeld) return@Runnable
+        val key = previewKeyCode
+        if (key != 0) promotePreviewToAdjust(key)
+    }
     private var ringerReceiver: BroadcastReceiver? = null
     private var debugReceiver: BroadcastReceiver? = null
     private val capsuleVisible = mutableStateOf(false)
@@ -477,13 +485,28 @@ class VolumeAccessibilityService :
         if (!pm.isInteractive) return false
 
         if (event.action == KeyEvent.ACTION_DOWN) {
-            if (event.repeatCount > 0) return true
+            if (event.repeatCount > 0) {
+                if (previewKeyOnly && key == previewKeyCode) {
+                    // Some accessibility dispatchers do not surface hardware
+                    // repeat events. Keep this path but also rely on the hold
+                    // timer below.
+                    promotePreviewToAdjust(key)
+                }
+                return true
+            }
             val capsuleShown = capsuleRoot != null && capsuleVisible.value
             if (!capsuleShown) {
                 // Android 17 volume keys: the first press only summons/previews
                 // the compact capsule. Do not change volume until the next
-                // press while the capsule is already visible.
+                // press or a long-press repeat while the capsule is visible.
                 previewKeyOnly = true
+                previewKeyCode = key
+                previewKeyHeld = true
+                handler.removeCallbacks(previewHoldRunnable)
+                handler.postDelayed(
+                    previewHoldRunnable,
+                    ViewConfiguration.getLongPressTimeout().toLong(),
+                )
                 Log.d(
                     "Vol17Key",
                     "preview only key=$key volume=${am.getStreamVolume(currentMainStream())}",
@@ -495,6 +518,9 @@ class VolumeAccessibilityService :
                 return true
             }
             previewKeyOnly = false
+            previewKeyCode = 0
+            previewKeyHeld = false
+            handler.removeCallbacks(previewHoldRunnable)
             Log.d(
                 "Vol17Key",
                 "adjust key=$key before=${am.getStreamVolume(currentMainStream())}",
@@ -509,10 +535,31 @@ class VolumeAccessibilityService :
         }
         if (event.action == KeyEvent.ACTION_UP) {
             previewKeyOnly = false
+            previewKeyCode = 0
+            previewKeyHeld = false
+            handler.removeCallbacks(previewHoldRunnable)
             stopRepeat()
             return true
         }
         return false
+    }
+
+    private fun promotePreviewToAdjust(key: Int) {
+        if (!previewKeyOnly || key != previewKeyCode) return
+        previewKeyOnly = false
+        previewKeyCode = 0
+        previewKeyHeld = false
+        handler.removeCallbacks(previewHoldRunnable)
+        captureBackdropForPanel()
+        showCapsule()
+        adjustByKey(key)
+        haptic()
+        scheduleHide()
+        if (key != KeyEvent.KEYCODE_VOLUME_MUTE) {
+            startRepeat(key)
+        } else {
+            stopRepeat()
+        }
     }
 
     private fun startRepeat(key: Int) {
@@ -710,9 +757,11 @@ class VolumeAccessibilityService :
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        val flags = if (adaptive) baseFlags else {
-            baseFlags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        }
+        // Always lay the capsule window out on the full display. Without
+        // FLAG_LAYOUT_IN_SCREEN the window is inset by the portrait status bar
+        // (but not in landscape), shifting the vertically-centred capsule
+        // down by half the status-bar inset — the reported portrait-only offset.
+        val flags = baseFlags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         val lp = WindowManager.LayoutParams(
             width,
             height,
@@ -726,6 +775,10 @@ class VolumeAccessibilityService :
         // display (center y=1600). Fitting system bars shifted our capsule down
         // by half the status-bar inset (~80px at 520dpi).
         lp.y = if (adaptive) 0 else screenH / 2 - (281f * density).toInt()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            lp.fitInsetsSides = 0
+            lp.fitInsetsTypes = 0
+        }
         return lp
     }
 
@@ -823,7 +876,10 @@ class VolumeAccessibilityService :
 
     private fun hideCapsule() {
         handler.removeCallbacks(hideRunnable)
+        handler.removeCallbacks(previewHoldRunnable)
         previewKeyOnly = false
+        previewKeyCode = 0
+        previewKeyHeld = false
         capsuleState.drawerOpen = false
         if (capsuleRoot == null) return
         if (!capsuleVisible.value) return
@@ -834,7 +890,10 @@ class VolumeAccessibilityService :
 
     private fun hideCapsuleNow() {
         handler.removeCallbacks(hideRunnable)
+        handler.removeCallbacks(previewHoldRunnable)
         previewKeyOnly = false
+        previewKeyCode = 0
+        previewKeyHeld = false
         handler.removeCallbacks(hideFallbackRunnable)
         capsuleState.drawerOpen = false
         capsuleVisible.value = false
